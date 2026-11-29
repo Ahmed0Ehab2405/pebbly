@@ -1,5 +1,36 @@
 # Windows validation
 
+## Bridge 0.2.0 follow-up (2026-11-30)
+
+16 bridge tests pass locally, with installer parsing, JavaScript syntax and diff
+checks. No Rust source or dependencies changed since the successful 0.1 build
+and 689-test Rust run recorded below; those results are not new live UI evidence.
+
+The installed extension's folder was identified using the user-provided extension
+ID. Its files were updated in place, and the current-user Brave native host was
+registered for only that ID. Discovery and the read-only `/v1` diagnostic returned
+`ok:true` against the running Pebbly instance. This does not establish browser
+native-host launch or actual DOM/taskbar detection: the user must reload the
+extension, approve any browser update prompt, test the connection and try a prompt.
+
+| Review finding | Fix and regression evidence |
+| --- | --- |
+| 1. Wrong fallback process | Missing/invalid discovery returns unavailable; test intercepts HTTP and asserts no request. No fallback to 20034. |
+| 2. Settings/close event overtaking | Enqueue synchronously in one global FIFO; deferred settings test proves no later reads/delivery can overtake, including close. |
+| 3. Concurrent permission requests | Global native serialization plus per-tab latest pending state retained in session storage; test holds a real unresolved native promise and separately retries 202 states for two tabs. |
+| 4. Disable/re-enable race | Disable enumeration is inside the FIFO barrier; deferred enumeration test verifies working → clear → new working order. |
+| 5. Cleanup after ended | Navigation/pagehide send clear regardless of detector.active; test navigates and hides after ended. |
+| 6. Premature badge reset | Derive warning from all pending tab records; other-tab success/untracked close cannot hide a failure. Failed clears remain retriable. |
+| 7. Immediate native mock | Deferred native response test asserts later states/tabs have not been sent before release. |
+| 8. Pipe-coalesced fragmentation test | Child IPC harness acknowledges only after production parser consumed each fragment. Parent waits for that acknowledgment before sending the next fragment. |
+
+Brave installation and popup diagnostics were added because the reported setup
+had Pebbly listening but no bridge registration. Brave's current-user registry
+location follows the [Bitwarden Windows integration](https://github.com/bitwarden/clients/blob/main/apps/desktop/src/main/native-messaging.main.ts).
+Brave Nightly live extension reload/detection remains part of the manual matrix.
+
+## Original 0.1.0 baseline
+
 Recorded 2026-11-30 (Africa/Cairo) on the local Windows development machine.
 Base repository commit: `8268e468188ecd08da68eb5655cdef45ca8f660b`.
 Node.js `26.13.0`, Cargo `1.100.0`, Windows MSVC target.

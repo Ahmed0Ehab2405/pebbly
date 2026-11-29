@@ -2,11 +2,15 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^[a-p]{32}$')][string]$ExtensionId,
-    [ValidateSet('Chrome', 'Edge')][string]$Browser = 'Edge',
+    [ValidateSet('Chrome', 'Edge', 'Brave')][string]$Browser = 'Brave',
     [switch]$Remove
 )
 $ErrorActionPreference = 'Stop'
-$vendor = if ($Browser -eq 'Edge') { 'Microsoft\Edge' } else { 'Google\Chrome' }
+$vendor = switch ($Browser) {
+    'Edge' { 'Microsoft\Edge' }
+    'Chrome' { 'Google\Chrome' }
+    'Brave' { 'BraveSoftware\Brave-Browser' }
+}
 $key = "HKCU:\Software\$vendor\NativeMessagingHosts\bar.pebbly.chatgpt"
 if ($Remove) {
     if (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key }
@@ -21,8 +25,8 @@ $hostScript = Join-Path $PSScriptRoot 'host.cjs'
 foreach ($p in @($node, $hostScript, $PSScriptRoot)) {
     if ($p -match '[^\x20-\x7E]|[%"!&|<>^]') { throw 'Use an ASCII path without shell metacharacters for Node and the integration.' }
 }
-$launcher = Join-Path $PSScriptRoot 'native-host.cmd'
-$manifest = Join-Path $PSScriptRoot 'native-host.json'
+$launcher = Join-Path $PSScriptRoot "native-host-$Browser.cmd"
+$manifest = Join-Path $PSScriptRoot "native-host-$Browser.json"
 "@echo off`r`n`"$node`" `"$hostScript`" %*`r`n" | Set-Content -LiteralPath $launcher -Encoding ascii
 @{
     name = 'bar.pebbly.chatgpt'

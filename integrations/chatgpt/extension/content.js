@@ -15,7 +15,7 @@
   // This selector is a best-effort UI heuristic and may need updating with ChatGPT.
   setInterval(() => {
     if (location.pathname !== path) {
-      if (detector.active) send("clear");
+      send("clear");
       path = location.pathname;
       detector.reset();
     }
@@ -29,5 +29,5 @@
       send(state || "working");
     }
   }, 1000);
-  addEventListener("pagehide", () => { if (detector.active) send("clear"); });
+  addEventListener("pagehide", () => { send("clear"); detector.reset(); });
 })();

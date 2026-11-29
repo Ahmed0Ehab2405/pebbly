@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { activity, discoveryPort, deliver, frame } = require('./host.cjs');
+const { activity, discoveryPort, deliver, frame, diagnose } = require('./host.cjs');
 const Detector = require('./extension/detector.js');
 const msg = state => ({ version: 1, tab: 42, state });
 
@@ -43,11 +43,40 @@ test('discovery never trusts remote URLs or invalid ports', () => {
     assert.equal(discoveryPort(dir), 34567);
     for (const port of [0, 65536, '34567', -2]) {
       fs.writeFileSync(file, JSON.stringify({ name: 'Pebbly', api: 1, port }));
-      assert.equal(discoveryPort(dir), 20034);
+      assert.equal(discoveryPort(dir), null);
     }
     fs.writeFileSync(file, 'broken');
-    assert.equal(discoveryPort(dir), 20034);
+    assert.equal(discoveryPort(dir), null);
+    fs.unlinkSync(file);
+    assert.equal(discoveryPort(dir), null);
   } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('unavailable discovery fails closed without making an HTTP request', async () => {
+  const original = http.request;
+  let requests = 0;
+  http.request = () => { requests++; throw Error('must not send'); };
+  try {
+    assert.deepEqual(await deliver(msg('working'), null), { ok: false, error: 'discovery_unavailable' });
+    assert.equal(requests, 0);
+  } finally { http.request = original; }
+});
+
+test('diagnostics checks Pebbly identity with GET only and fails without discovery', async t => {
+  let valid = true;
+  const requests = [];
+  const server = http.createServer((req, res) => {
+    requests.push([req.method, req.url]);
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(valid ? { name: 'Pebbly', api: 1 } : { name: 'Other', api: 1 }));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  assert.deepEqual(await diagnose(server.address().port), { ok: true });
+  valid = false;
+  assert.equal((await diagnose(server.address().port)).error, 'not_pebbly');
+  assert.deepEqual(requests, [['GET', '/v1'], ['GET', '/v1']]);
+  assert.equal((await diagnose(null)).error, 'discovery_unavailable');
 });
 
 test('HTTP transport sends only fixed labels, no browser headers, and exposes rejection', async t => {
@@ -78,21 +107,32 @@ test('HTTP transport sends only fixed labels, no browser headers, and exposes re
   }
 });
 
-function native(chunks, origin = `chrome-extension://${'a'.repeat(32)}/`) {
+function native(chunks, origin = `chrome-extension://${'a'.repeat(32)}/`, synchronized = false) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [path.join(__dirname, 'host.cjs'), origin], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [path.join(__dirname, synchronized ? 'test-fragment-child.cjs' : 'host.cjs'), origin],
+      { stdio: synchronized ? ['pipe', 'pipe', 'pipe', 'ipc'] : ['pipe', 'pipe', 'pipe'] });
     const output = [];
     child.stdout.on('data', chunk => output.push(chunk));
     child.on('error', reject);
     child.on('exit', code => resolve({ code, data: Buffer.concat(output) }));
     child.stdin.on('error', () => {});
-    for (const chunk of chunks) child.stdin.write(chunk);
-    child.stdin.end();
+    if (synchronized) {
+      let next = 0;
+      const writeNext = () => {
+        if (next < chunks.length) child.send({ bytes: [...chunks[next++]] });
+        else child.send({ end: true });
+      };
+      child.on('message', message => { assert.ok(message.consumed > 0); writeNext(); });
+      writeNext();
+    } else {
+      for (const chunk of chunks) child.stdin.write(chunk);
+      child.stdin.end();
+    }
   });
 }
 test('native process handles framing, malformed JSON, bounds and invalid origins', async () => {
   const input = frame({ ...msg('working'), secret: 'must not echo' });
-  const result = await native([input.subarray(0, 2), input.subarray(2)]);
+  const result = await native([input.subarray(0, 2), input.subarray(2, 5), input.subarray(5)], undefined, true);
   assert.equal(result.code, 0);
   assert.equal(result.data.readUInt32LE(), result.data.length - 4);
   assert.deepEqual(JSON.parse(result.data.subarray(4)), { ok: false, error: 'invalid_message' });
