@@ -2,6 +2,7 @@
 
 pub mod api;
 pub mod chatgpt_desktop;
+pub mod chatgpt_hooks;
 pub mod api_desk;
 pub mod question;
 pub mod question_worker;

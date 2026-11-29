@@ -27,4 +27,9 @@ jobs:
       - name: Build native desktop companion
         run: cargo build --locked --profile quick --config "build.rustc-workspace-wrapper='clippy-driver'" --bin pebbly-chatgpt
       - name: Desktop state regression tests
-        run: cargo t --locked --lib chatgpt_desktop -- --quiet
+        run: cargo t --locked --lib chatgpt -- --quiet
+      - name: Hook installer preservation and native protocol tests
+        shell: pwsh
+        run: |
+          ./integrations/chatgpt/desktop/Test-Work-Hooks.ps1
+          ./integrations/chatgpt/desktop/Test-Work-Hook-Protocol.ps1 -Exe "$PWD/target/quick/pebbly-chatgpt.exe"

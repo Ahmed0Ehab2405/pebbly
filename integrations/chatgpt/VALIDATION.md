@@ -1,5 +1,36 @@
 # Windows validation
 
+## Official local Work/Codex lifecycle adapter (2026-11-30)
+
+Compared `activities/claude.rs`, `live::claude_msg`, the renderer-facing live
+state and the official [OpenAI hook contract](https://learn.chatgpt.com/docs/hooks).
+The initial accessibility-only implementation missed this supported richer route.
+Added an opt-in reducer/relay for all 14 documented local events, with fixed tool
+categories, plan progress, file-target counts, active subagents, compaction,
+model failures/cancellation, optional numeric token totals, turn end and interrupt.
+See [feature comparison](desktop/README.md#rich-local-workcodex-hooks).
+
+Validation: final native build passed; **700 Rust tests passed**, 20 ignored
+(680 library + 5 settings + 15 setup); all **17 browser tests passed**. Six hook
+reducer tests cover privacy, specific tool categories, call-correlated permissions,
+late/old-turn rejection, subagent/compaction lifecycle and model failure semantics.
+Installer tests verify unrelated config, idempotence, JSON arrays, removal and
+backups. Real child-process protocol tests verify atomic mailbox replacement,
+private-field omission, error counting and neutral `{}` output, including malformed
+input. Those synthetic tests use an isolated temporary data directory and do not
+pretend to be genuine Work events.
+
+The user's existing companion was cooperatively stopped, updated at the same
+already-allowed executable path and restarted. The installer wrote 14 local
+hook definitions to the user's hook configuration. OpenAI's review/trust remains
+required; it was not bypassed. Live automatic hook delivery after that review
+is **pending**, separate from the earlier verified accessibility/API delivery.
+
+Scope: official local hooks work for local-only Work/Codex, not cloud-orchestrated
+personal Work or ordinary chat. Hosted/specialized tools can omit local hooks.
+No transcript or private API is used to fill those gaps. The current external
+API card's text/counter limits and default-redacted metadata remain explicit.
+
 ## Native desktop companion (2026-11-30)
 
 Added `pebbly-chatgpt.exe` and opt-in Start/Stop scripts under `desktop/`.

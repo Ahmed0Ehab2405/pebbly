@@ -240,7 +240,9 @@ Pebbly's log keeps your app's name, your exe's file name and the item's id, neve
 The opt-in [ChatGPT activity bridge](integrations/chatgpt/README.md) uses a Chromium
 extension and local native messaging host to show responding / response-ended
 states without sending conversation content. It keeps the browser HTTP guards
-above intact. Desktop Work completion and approval requests are not detected.
+above intact. The separate [desktop companion](integrations/chatgpt/desktop/README.md)
+adds Windows accessibility and official local Work/Codex hooks; the browser
+extension itself does not detect desktop activity.
 
 ### PowerShell
 
