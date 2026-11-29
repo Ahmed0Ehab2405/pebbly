@@ -29,6 +29,10 @@ the mouse away and it goes back into the pill. The app speaks English and Turkis
 
 ## What it shows
 
+An experimental, opt-in [ChatGPT Web bridge](integrations/chatgpt/README.md) can
+show responding / response-ended indicators through the external activity API.
+It sends no conversation text; desktop Work completion and approvals are unsupported.
+
 <img src="assets/readme/en/pills.png" width="880" alt="Sample pills: music, Claude Code asking permission, a match, a timer, weather, a rain alert, charging, Galaxy Buds, camera and microphone, a Steam download, the shelf, a screen time limit, the clock and volume">
 
 | Activity | What it shows |
