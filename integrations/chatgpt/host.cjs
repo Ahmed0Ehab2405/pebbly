@@ -24,11 +24,13 @@ function discoveryPort(localAppData = process.env.LOCALAPPDATA) {
       throw Error('invalid_discovery');
     // Never follow a URL supplied by a file or a browser message.
     return d.port;
-  } catch { return 20034; }
+  } catch { return null; }
 }
 
 function deliver(message, port = discoveryPort()) {
   const { id, body } = activity(message);
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    return Promise.resolve({ ok: false, error: 'discovery_unavailable' });
   const payload = JSON.stringify(body);
   return new Promise(resolve => {
     const req = http.request({ hostname: '127.0.0.1', port, path: `/v1/activities/${id}`,
@@ -63,7 +65,37 @@ function frame(value) {
   return Buffer.concat([head, body]);
 }
 
-function main() {
+function diagnose(port = discoveryPort()) {
+  if (port === null) return Promise.resolve({ ok: false, error: 'discovery_unavailable' });
+  return new Promise(resolve => {
+    const req = http.get({ hostname: '127.0.0.1', port, path: '/v1', agent: false }, res => {
+      let raw = '';
+      res.on('data', chunk => {
+        raw += chunk;
+        if (raw.length > 4096) { req.destroy(); resolve({ ok: false, error: 'invalid_reply' }); }
+      });
+      res.on('error', () => resolve({ ok: false, error: 'unavailable' }));
+      res.on('end', () => {
+        try {
+          const data = JSON.parse(raw);
+          resolve(res.statusCode === 200 && data.name === 'Pebbly' && data.api === 1
+            ? { ok: true } : { ok: false, error: 'not_pebbly' });
+        } catch { resolve({ ok: false, error: 'invalid_reply' }); }
+      });
+    });
+    const timer = setTimeout(() => req.destroy(), 3000);
+    req.on('close', () => clearTimeout(timer));
+    req.on('error', () => resolve({ ok: false, error: 'unavailable' }));
+  });
+}
+
+function dispatch(message) {
+  if (message && Object.keys(message).sort().join(',') === 'command,version' &&
+      message.version === 1 && message.command === 'diagnose') return diagnose();
+  return deliver(message);
+}
+
+function main(input = process.stdin) {
   if (!/^chrome-extension:\/\/[a-p]{32}\/$/.test(process.argv[2] || '')) process.exit(1);
   let buffer = Buffer.alloc(0);
   let handled = false;
@@ -72,7 +104,7 @@ function main() {
     clearTimeout(timer);
     process.stdout.write(frame(value), () => process.exit(0));
   };
-  process.stdin.on('data', chunk => {
+  input.on('data', chunk => {
     if (handled) return;
     if (buffer.length + chunk.length > 4100) { handled = true; answer({ ok: false, error: 'too_large' }); return; }
     buffer = Buffer.concat([buffer, chunk]);
@@ -83,10 +115,10 @@ function main() {
     handled = true;
     try {
       const message = JSON.parse(buffer.subarray(4, length + 4).toString('utf8'));
-      Promise.resolve(deliver(message)).then(answer).catch(() => answer({ ok: false, error: 'invalid_message' }));
+      Promise.resolve(dispatch(message)).then(answer).catch(() => answer({ ok: false, error: 'invalid_message' }));
     } catch { answer({ ok: false, error: 'invalid_message' }); }
   });
-  process.stdin.on('end', () => { if (!handled) answer({ ok: false, error: 'truncated' }); });
+  input.on('end', () => { if (!handled) answer({ ok: false, error: 'truncated' }); });
 }
 if (require.main === module) main();
-module.exports = { activity, discoveryPort, deliver, frame };
+module.exports = { activity, discoveryPort, deliver, frame, diagnose, main };

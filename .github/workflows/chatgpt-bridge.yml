@@ -1,10 +1,10 @@
 name: ChatGPT bridge checks
 on:
   pull_request:
-    paths: ['integrations/chatgpt/**', '.github/workflows/chatgpt-bridge.yml']
+    paths: ['integrations/chatgpt/**', 'src/**/chatgpt*', 'src/bin/pebbly-chatgpt.rs', 'Cargo.toml', '.github/workflows/chatgpt-bridge.yml']
   push:
     branches: ['feature/chatgpt-integration']
-    paths: ['integrations/chatgpt/**', '.github/workflows/chatgpt-bridge.yml']
+    paths: ['integrations/chatgpt/**', 'src/**/chatgpt*', 'src/bin/pebbly-chatgpt.rs', 'Cargo.toml', '.github/workflows/chatgpt-bridge.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,3 +24,12 @@ jobs:
           $parseErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile("$PWD/integrations/chatgpt/install.ps1", [ref]$null, [ref]$parseErrors) | Out-Null
           if ($parseErrors) { throw ($parseErrors | Out-String) }
+      - name: Build native desktop companion
+        run: cargo build --locked --profile quick --config "build.rustc-workspace-wrapper='clippy-driver'" --bin pebbly-chatgpt
+      - name: Desktop state regression tests
+        run: cargo t --locked --lib chatgpt -- --quiet
+      - name: Hook installer preservation and native protocol tests
+        shell: pwsh
+        run: |
+          ./integrations/chatgpt/desktop/Test-Work-Hooks.ps1
+          ./integrations/chatgpt/desktop/Test-Work-Hook-Protocol.ps1 -Exe "$PWD/target/quick/pebbly-chatgpt.exe"

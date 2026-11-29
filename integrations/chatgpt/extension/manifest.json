@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Pebbly ChatGPT activity bridge",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Opt-in local status indicators for ChatGPT Web. No conversation content is sent.",
-  "permissions": ["nativeMessaging", "storage"],
+  "permissions": ["nativeMessaging", "storage", "alarms"],
   "background": { "service_worker": "background.js" },
   "action": { "default_popup": "popup.html" },
   "content_scripts": [{

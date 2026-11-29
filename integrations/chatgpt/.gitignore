@@ -1,2 +1,4 @@
 native-host.cmd
 native-host.json
+native-host-*.cmd
+native-host-*.json

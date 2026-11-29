@@ -31,7 +31,9 @@ the mouse away and it goes back into the pill. The app speaks English and Turkis
 
 An experimental, opt-in [ChatGPT Web bridge](integrations/chatgpt/README.md) can
 show responding / response-ended indicators through the external activity API.
-It sends no conversation text; desktop Work completion and approvals are unsupported.
+It sends no conversation text. The optional [desktop companion](integrations/chatgpt/desktop/README.md)
+adds accessibility status and documented lifecycle hooks for local Work/Codex,
+with tool categories, plan counts and approval alerts. Cloud Work has separate limits.
 
 <img src="assets/readme/en/pills.png" width="880" alt="Sample pills: music, Claude Code asking permission, a match, a timer, weather, a rain alert, charging, Galaxy Buds, camera and microphone, a Steam download, the shelf, a screen time limit, the clock and volume">
 

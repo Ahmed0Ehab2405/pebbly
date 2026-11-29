@@ -15,13 +15,16 @@
   // This selector is a best-effort UI heuristic and may need updating with ChatGPT.
   setInterval(() => {
     if (location.pathname !== path) {
-      if (detector.active) send("clear");
+      send("clear");
       path = location.pathname;
       detector.reset();
     }
     if (!enabled) return;
-    const stop = document.querySelector('button[data-testid="stop-button"]');
-    const busy = !!stop && !stop.disabled && stop.getClientRects().length > 0;
+    // Current ChatGPT Web exposes aria-label="Stop" without a data-testid.
+    // Keep the older selector too; inspect controls only, never message text.
+    const busy = Array.from(document.querySelectorAll(
+      'button[data-testid="stop-button"], button[aria-label="Stop"], button[aria-label="Stop generating"]'
+    )).some(stop => !stop.disabled && stop.getClientRects().length > 0);
     const now = Date.now();
     const state = detector.sample(busy, now);
     if (state || (busy && now - lastSent >= 30000)) {
@@ -29,5 +32,5 @@
       send(state || "working");
     }
   }, 1000);
-  addEventListener("pagehide", () => { if (detector.active) send("clear"); });
+  addEventListener("pagehide", () => { send("clear"); detector.reset(); });
 })();

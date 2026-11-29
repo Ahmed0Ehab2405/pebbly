@@ -6,6 +6,7 @@ pub mod autostart;
 pub mod bt_audio;
 pub mod bt_battery;
 pub mod captures;
+pub mod chatgpt_desktop;
 pub mod clipboard;
 pub mod dragdrop;
 pub mod frame;
