@@ -1,0 +1,26 @@
+name: ChatGPT bridge checks
+on:
+  pull_request:
+    paths: ['integrations/chatgpt/**', '.github/workflows/chatgpt-bridge.yml']
+  push:
+    branches: ['feature/chatgpt-integration']
+    paths: ['integrations/chatgpt/**', '.github/workflows/chatgpt-bridge.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bridge:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Native protocol, transport, detector and worker tests
+        run: node --test integrations/chatgpt/test.cjs integrations/chatgpt/extension.test.cjs
+      - name: Validate installer syntax
+        shell: pwsh
+        run: |
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/integrations/chatgpt/install.ps1", [ref]$null, [ref]$parseErrors) | Out-Null
+          if ($parseErrors) { throw ($parseErrors | Out-String) }
