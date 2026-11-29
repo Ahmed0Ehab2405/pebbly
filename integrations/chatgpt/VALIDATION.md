@@ -1,5 +1,32 @@
 # Windows validation
 
+## Native desktop companion (2026-11-30)
+
+Added `pebbly-chatgpt.exe` and opt-in Start/Stop scripts under `desktop/`.
+It monitors only authenticated OpenAI Windows package windows using public UI
+Automation and publishes fixed aggregate states through Pebbly's external API.
+
+- Built Pebbly, settings and the native companion in the Windows quick profile.
+- Full final Windows suite: **694 passed**, 20 ignored (674 library, 5 settings,
+  15 setup). Five desktop regression tests cover lifecycle debounce, unknown vs
+  success, historical completion, exact source/labels, and concurrent work/attention.
+- Initial run hit the Explorer-icon test's documented transient `0x8000000A`
+  shell-image error. The rerun and final suite passed; no unrelated test was edited.
+- All **17 browser/native-messaging tests** still passed. Start/Stop scripts parse.
+- Live native probe of the installed unified ChatGPT app returned
+  `readable:true, windows:1, working:2` (Stop and a Working status can both count;
+  this is not a task count). No titles, text or descriptions are in the probe.
+- Started the watcher as a separate hidden process. The user clicked Allow for
+  **ChatGPT Desktop Bridge**. Pebbly saved `allowed:true` for the exact executable;
+  its log confirms the Allow decision and subsequent `activity desktop` updates.
+
+Working status is verified against a real Work task. Thinking/Stop were also
+observed in the app's accessibility UI. Explicit attention/completed/failed
+labels, classic-app live response, minimized/unavailable handling, task ending,
+and cooperative stop are adapter/unit-tested or designed behavior unless a live
+result is recorded here; they are not claimed as fully live-validated.
+No per-chat/cloud event stream is accessed. See [desktop limits](desktop/README.md).
+
 ## Bridge 0.2.1 live detector investigation (2026-11-30)
 
 The user's popup reported that the bridge and Pebbly were reachable, but no

@@ -1,6 +1,7 @@
 //! What is live right now, and which activity is at the front of Pebbly's stack.
 
 pub mod api;
+pub mod chatgpt_desktop;
 pub mod api_desk;
 pub mod question;
 pub mod question_worker;

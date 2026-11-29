@@ -1,5 +1,9 @@
 # ChatGPT Web activity bridge (experimental)
 
+For the **desktop app and Work**, use the separate opt-in
+[Windows desktop companion](desktop/README.md). The browser extension below
+continues to cover ChatGPT Web; it does not observe desktop-app activity.
+
 An opt-in Chromium extension sends **status only** to Pebbly's documented local
 [external activity API](../../DOCS.md). It uses the existing pill/card rendering,
 timer, accent, done animation, per-app permission prompt and mute settings.
