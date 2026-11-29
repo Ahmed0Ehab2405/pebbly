@@ -9,7 +9,7 @@ No Rust provider or browser exception in Pebbly's HTTP security filter is needed
 
 | Browser signal | Pebbly display | Meaning |
 | --- | --- | --- |
-| Visible, enabled `button[data-testid="stop-button"]` | ChatGPT is responding (`run`) | The web UI appears busy; includes reasoning/generation without distinguishing them. |
+| Visible, enabled Stop control (`aria-label="Stop"` / `"Stop generating"`, or legacy `data-testid="stop-button"`) | ChatGPT is responding (`run`) | The web UI appears busy; includes reasoning/generation without distinguishing them. |
 | Control absent for two seconds after being observed | ChatGPT response ended (`done`) | Ended, stopped, failed or UI changed. **Not confirmation of successful task completion.** Disappears after Pebbly's five-second done interval. |
 | Navigation, tab closure, disabling sharing | `clear` | Best-effort removal of that tab's activity. |
 

@@ -1,5 +1,20 @@
 # Windows validation
 
+## Bridge 0.2.1 live detector investigation (2026-11-30)
+
+The user's popup reported that the bridge and Pebbly were reachable, but no
+activity was shown. A temporary ChatGPT Web chat in the user's Brave was tested
+with a synthetic networking prompt. During generation, the visible enabled
+button had `aria-label="Stop"` and no `data-testid`. The original detector only
+matched `data-testid="stop-button"`, so it could never observe this live UI.
+The synthetic response was stopped and the temporary browser tab was closed.
+
+The detector now supports the observed Stop label, Stop generating, and the older
+test-id control. It ignores hidden/disabled matches. 17 bridge tests pass, including
+modern-control-only generation/end and all three control variants. This live DOM
+observation establishes the selector mismatch, not completed end-to-end taskbar
+delivery: extension reload and Pebbly's per-app approval still require verification.
+
 ## Bridge 0.2.0 follow-up (2026-11-30)
 
 16 bridge tests pass locally, with installer parsing, JavaScript syntax and diff

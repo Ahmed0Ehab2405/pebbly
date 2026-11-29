@@ -182,9 +182,10 @@ test('content clears after ended on navigation and pagehide, without reading con
     storage: { local: { get: async () => ({ enabled: true }) },
       onChanged: { addListener: fn => { changed = fn; } } }
   };
-  const document = { querySelector: selector => {
-    assert.equal(selector, 'button[data-testid="stop-button"]');
-    return busy ? { disabled: false, getClientRects: () => [1] } : null;
+  const document = { querySelectorAll: selector => {
+    // The observed live UI has aria-label=Stop and NO data-testid.
+    const matchesModernStop = selector.split(',').some(s => s.trim() === 'button[aria-label="Stop"]');
+    return busy && matchesModernStop ? [{ disabled: false, getClientRects: () => [1] }] : [];
   } };
   vm.runInNewContext(source('content.js'), { chrome, PebblyDetector: Detector,
     location, document, Date: { now: () => now },
@@ -206,4 +207,28 @@ test('content clears after ended on navigation and pagehide, without reading con
   const disabledCount = sent.length;
   busy = true; now = 100000; poll();
   assert.equal(sent.length, disabledCount);
+});
+
+test('content ignores hidden/disabled controls and supports both legacy and modern Stop labels', async () => {
+  let poll, now = 0, controls = [];
+  const sent = [];
+  const chrome = { runtime: { sendMessage: async m => sent.push(m.state) },
+    storage: { local: { get: async () => ({ enabled: true }) }, onChanged: { addListener: () => {} } } };
+  const document = { querySelectorAll: selector => controls.filter(c =>
+    selector.split(',').some(s => s.trim() === c.selector)) };
+  vm.runInNewContext(source('content.js'), { chrome, PebblyDetector: Detector,
+    location: { pathname: '/c/test' }, document, Date: { now: () => now },
+    setInterval: fn => { poll = fn; }, addEventListener: () => {} });
+  await tick();
+  for (const selector of ['button[data-testid="stop-button"]', 'button[aria-label="Stop"]', 'button[aria-label="Stop generating"]']) {
+    controls = [{ selector, disabled: false, getClientRects: () => [] },
+      { selector, disabled: true, getClientRects: () => [1] }];
+    poll();
+    assert.notEqual(sent.at(-1), 'working');
+    controls.push({ selector, disabled: false, getClientRects: () => [1] });
+    poll();
+    assert.equal(sent.at(-1), 'working');
+    controls = []; poll(); now += 2000; poll();
+    assert.equal(sent.at(-1), 'ended');
+  }
 });
